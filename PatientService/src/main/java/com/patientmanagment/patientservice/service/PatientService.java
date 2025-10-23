@@ -5,12 +5,12 @@ import com.patientmanagment.patientservice.dto.PatientRequestDTO;
 import com.patientmanagment.patientservice.dto.PatientResponseDTO;
 import com.patientmanagment.patientservice.exception.EmailAlreadyExistsException;
 import com.patientmanagment.patientservice.exception.PatientNotFoundException;
+import com.patientmanagment.patientservice.grpc.BillingServiceGrpcClient;
 import com.patientmanagment.patientservice.mapper.PatientMapper;
 import com.patientmanagment.patientservice.repository.PatientRepository;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
+import com.patientmanagment.patientservice.kafka.KafkaProducer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,13 +19,22 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-@AllArgsConstructor
-@NoArgsConstructor
 @Getter
 @Setter
 public class PatientService {
 @Autowired
-    private PatientRepository patientRepository;
+    private final PatientRepository patientRepository;
+    private final BillingServiceGrpcClient billingServiceGrpcClient;
+    private final KafkaProducer kafkaProducer;
+
+@Autowired
+    public PatientService(PatientRepository patientRepository,
+                          BillingServiceGrpcClient billingServiceGrpcClient,
+                          KafkaProducer kafkaProducer) {
+        this.patientRepository = patientRepository;
+        this.billingServiceGrpcClient = billingServiceGrpcClient;
+        this.kafkaProducer = kafkaProducer;
+    }
 
 public List<PatientResponseDTO> getPatients () {
   List<Patient> patients = patientRepository.findAll();
@@ -38,6 +47,10 @@ public PatientResponseDTO createPatient (PatientRequestDTO patientRequestDTO) {
     if (!patientRepository.existsByEmail(patientRequestDTO.getEmail())) {
         Patient newPatient = patientRepository.save(
                 PatientMapper.toModel(patientRequestDTO));
+        billingServiceGrpcClient.createBillingAccount(newPatient.getId().toString(), newPatient.getName(), newPatient.getEmail());
+
+        kafkaProducer.sendEvent(newPatient);
+
         return PatientMapper.toDTO(newPatient);
     } else {
         throw new EmailAlreadyExistsException("A patient with this email" + "already exists" + patientRequestDTO.getEmail());
