@@ -1,6 +1,7 @@
 package com.patientmanagment.authservice.service;
 
 import com.patientmanagment.authservice.model.User;
+import com.patientmanagment.authservice.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
