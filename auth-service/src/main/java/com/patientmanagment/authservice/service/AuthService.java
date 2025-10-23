@@ -5,10 +5,11 @@ import com.patientmanagment.authservice.util.JwtUtil;
 import io.jsonwebtoken.JwtException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Repository;
+import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
-@Repository
+@Service
 public class AuthService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
